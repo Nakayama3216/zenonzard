@@ -1,4 +1,4 @@
-const CACHE = 'zenonzard-battle-lab-v7';
+const CACHE = 'zenonzard-battle-lab-v8';
 const FILES = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', event => {
