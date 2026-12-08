@@ -112,13 +112,27 @@ header .reset-btn{white-space:nowrap;flex:0 0 auto;min-width:104px;padding:9px 8
 .card.magic-card b,.card.magic-card small,.card.magic-card .bpdp,.card.enemy.magic-card b,.card.enemy.magic-card small,.card.enemy.magic-card .bpdp{color:#241b08!important}
 .card.base-card .cost{background:#f4f1df!important;color:#26332c!important;border-color:#9aa49a!important}
 .card.magic-card .cost{background:#f3d989!important;color:#2a210d!important;border-color:#735a25!important}
+
+/* v1.0: center life/force indicators and long-press card text */
+.battle-life{background:linear-gradient(90deg,#0b2023,#1a3933,#0b2023);border:1px solid #8e9b75;border-radius:8px;padding:7px 8px;display:flex;flex-direction:column;gap:4px}
+.life-row{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;font-size:11px}
+.life-row b{font-size:16px;color:#fff4c9;white-space:nowrap}
+.life-row span{display:flex;flex-wrap:wrap;gap:2px}
+.life-row .force{font-style:normal;font-size:8px;padding:3px 5px;margin:0}
+.life-divider{text-align:center;font-size:8px;letter-spacing:.2em;color:#9fb6a6;border-top:1px solid #ffffff24;border-bottom:1px solid #ffffff24;padding:2px}
+.card-modal[hidden]{display:none!important}
+.card-modal{position:fixed;inset:0;z-index:10000;background:#000b;display:flex;align-items:center;justify-content:center;padding:18px}
+.card-modal-box{width:min(100%,420px);max-height:75vh;overflow:auto;background:linear-gradient(145deg,#203b35,#101f27);border:1px solid #d6bd78;border-radius:12px;padding:16px;box-shadow:0 12px 40px #000b}
+.card-modal-box h2{font-size:18px;margin:4px 0 8px;color:#f5dda0}
+.card-modal-close{float:right;padding:6px 10px}
+.modal-meta{font-size:11px;color:#b9cfc1;border-bottom:1px solid #ffffff33;padding-bottom:8px}
+.modal-effect{font-size:14px;line-height:1.8;white-space:normal;color:#f2f5ed}
 </style>
 <header><h1>ZENONZARD <small style="color:#a9c0d3">BATTLE SIMULATOR</small></h1><button class="reset-btn" onclick="reset()">対戦リセット</button></header>
-<main class="grid"><section>
-<div class="panel"><div class="stats"><div class="stat">CPUライフ<b id="cl">6</b><small id="cf"></small></div><div class="stat">あなたのライフ<b id="pl">6</b><small id="pf"></small></div><div class="stat">ターン<b id="tn">1</b><small id="ph">あなたのターン</small></div><div class="stat">マナ<b id="mn">0</b><small id="mv">移動権 1</small></div></div>
-<div class="phase-track" id="phaseTrack"><span class="phase-step active">準備</span><span class="phase-step">スタンバイ</span><span class="phase-step">マナ</span><span class="phase-step">メイン</span><span class="phase-step">エンド</span></div>
+<div id="cardModal" class="card-modal" hidden onclick="if(event.target===this)closeCardText()"><div class="card-modal-box"><button class="card-modal-close" onclick="closeCardText()">閉じる</button><div id="cardModalBody"></div></div></div><main class="grid"><section>
+<div class="panel">
 <div class="setup-tabs"><div class="setup-tab-buttons"><button id="deckTabBtn" class="tab-active" onclick="showSetupTab('deck')">デッキ</button><button id="forceTabBtn" onclick="showSetupTab('force')">フォース</button></div><div id="deckTab" class="setup-tab"><div class="setup-pair"><label>CPUデッキ<select id="kind" onchange="reset()"><option value="wy">白黄ミッドレンジ</option><option value="gr">緑単ランプ</option></select></label><label>あなたのデッキ<select id="playerKind" onchange="reset()"><option value="wy">白黄ミッドレンジ</option><option value="gr">緑単ランプ</option></select></label></div></div><div id="forceTab" class="setup-tab" hidden><div class="setup-pair"><label>CPUのフォース<select id="cpuForce" onchange="reset()"><option>フェニックス＋キマイラ</option><option>オルトロス＋ウロボロス</option><option>ミノタウロス＋サイクロプス</option></select></label><label>あなたのフォース<select id="force" onchange="reset()"><option>フェニックス＋キマイラ</option><option>オルトロス＋ウロボロス</option><option>ミノタウロス＋サイクロプス</option></select></label></div></div></div>
-<div class="panel"><h3>バトルフィールド <small class="subhead">BATTLE AREA</small></h3><div class="board"><div class="side">CPU <div id="cfld" class="cards"></div>CPUフォース<div id="cfs" class="cards"></div></div><div class="side">あなた <div id="pfld" class="cards"></div>あなたのフォース<div id="pfs" class="cards"></div></div></div></div>
+<div class="panel"><h3>バトルフィールド <small class="subhead">BATTLE AREA</small></h3><div class="board"><div class="side enemy-side">CPU <div id="cfld" class="cards"></div></div><div id="battleLife" class="battle-life" aria-live="polite"></div><div class="side player-side">あなた <div id="pfld" class="cards"></div></div></div></div>
 <div class="panel"><h3>ベース／マナプール</h3><div class="board"><div class="side base-side enemy">CPU<div id="cpool" class="mana-row"></div><div id="cbase" class="cards"></div></div><div class="side base-side">あなた<div id="ppool" class="mana-row"></div><div id="pbase" class="cards"></div></div></div></div>
 <div class="panel handpanel"><h3>あなたの手札 <small class="subhead">YOUR HAND</small></h3><div id="hand" class="cards"></div><p id="hint">カードを選択してください。</p></div></section>
 <aside><div class="panel"><h3>対戦ログ</h3><div id="log" class="log"></div></div><div class="panel note">有色コストは同色マナでのみ支払可能。フリーコストは残りの任意色マナで支払います。カード効果・フラッシュ・ブロック・CPUの細かな判断はまだ簡略化中です。</div></aside></main>
@@ -136,13 +150,40 @@ gr:[
 };
 let S;
 const el=id=>document.getElementById(id), log=t=>el("log").innerHTML="<div>"+t+"</div>"+el("log").innerHTML;
+
+const CARD_TEXT={
+"カナタナの守護者":"〖常時〗このミニオンはブロックできない。\n《ベース》〖自分のターン終了時〗このマナをアクティブにする。",
+"ジャックナイフスワロウ":"〖自分のターン〗このターンに他の自分の黄または無色のミニオンを召喚している場合、このミニオンをDP+1する。\n〖常時〗このミニオンはベースに移動するとき、レスト状態で移動する。",
+"スノーラット":"〖召喚時〗自分のフォース1つを1回復する。\n〖常時〗このミニオンはベースに移動するとき、レスト状態で移動する。",
+"フェニックスの雛":"〖召喚時〗自分のデッキを上から2枚見て、その中のフィールド・ミニオンカード1枚を公開して手札に加える。残りをランダムにデッキの下に戻す。",
+"R-B7 クラビオン":"〖常時〗自分のフォース1つ毎に、このミニオンをBP+200する。",
+"ビームスマッシャー":"〖メイン〗/〖フラッシュ〗コスト5以上のミニオン1体を破壊する。",
+"チータイラ":"［飛来］",
+"D-13 ホーリークエイド":"［再起］\n〖相手のターン〗自分のミニオン全てをBP+200する。この効果は重複しない。",
+"「勇気奮わす者」ウォレス":"〖常時〗他の自分のミニオン全てをBP+100/DP+1する。",
+"「双龍頭領」アオバ":"〖召喚時〗自分のデッキを上から2枚見て、その中のフィールド・ミニオンカード1枚を公開して手札に加える。残りをランダムにデッキの下に戻す。\n〖常時〗他の自分のミニオンがフィールドに出るたび、このミニオンをアクティブにする。",
+"「祈祷者」ゼクスシュバンツ":"〖アタック時〗相手のミニオン1体を選択できる。そうした場合、そのミニオンをアクティブにして、このバトル中に必ずブロックさせる。",
+"デメテーの村娘":"《デッキ》このカードは何枚でもデッキに入れられる。\n〖常時〗このミニオンはブロックできない。",
+"「盲目の風読み」メリエルナ":"〖召喚時〗自分の手札にある緑のベース・ミニオンカード1枚を、レスト状態で置くことができる。",
+"パワーアップル":"〖メイン〗/〖フラッシュ〗このターン中、ミニオン1体をBP+300/DP+1して［貫通］を与える。",
+"バインディングローズ":"〖メイン〗/〖フラッシュ〗ミニオンまたはフォースを2つまでレストする。自分のターンである場合、それらは次の相手のスタンバイフェイズ終了時までアクティブにならない。",
+"導きの紋章":"〖メイン〗自分はデッキの中から「デメテーの村娘」を2枚まで、レスト状態で置く。その後、自分のデッキをシャッフルする。",
+"モルフェオ「トイプー」":"〖召喚時〗自分はデッキの中から「デメテーの村娘」1枚を、レスト状態で置くことができる。",
+"ダルティチェロンテ":"［貫通］\n〖自分のターン〗他の自分の［貫通］を持つミニオン全てをBP+100/DP+1する。",
+"「鉄壁の作り手」リヤーボ":"〖常時〗自分のプレイヤーのライフが7以上である場合、このミニオンは［襲撃］と［貫通］と［再起］を持つ。",
+"オルサラーニョ":"［貫通］",
+"「千年杉」ヤクーツォーク":"［貫通］\n〖相手のターン〗自分のプレイヤーに与えられるダメージを1軽減する。"
+};
+function showCardText(card){const effect=CARD_TEXT[card.name]||"このカードの効果テキストは、参照資料から確認できていません。";el("cardModalBody").innerHTML="<h2>"+card.name+"</h2><p class=modal-meta>"+(card.cost||"")+(card.bp?"　BP "+card.bp+" / DP "+card.dp:"")+"</p><p class=modal-effect>"+effect.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\n/g,"<br>")+"</p>";el("cardModal").hidden=false}
+function closeCardText(){el("cardModal").hidden=true}
+
 function mk(x){let m=x[1].match(/(赤|黄|緑|白|青|紫)(\d+)/);let base=x[3]==="base";return {id:Math.random().toString(36).slice(2),name:x[0],cost:x[1],kind:x[3]||"unit",color:m?m[1]:(base?(x[0]==="デメテーの村娘"?"緑":"黄"):"無色"),bp:({"「双龍頭領」アオバ":700,"「千年杉」ヤクーツォーク":800,"オルサラーニョ":700,"デメテーの村娘":300,"カナタナの守護者":100}[x[0]]||300),dp:({"「双龍頭領」アオバ":3,"「千年杉」ヤクーツォーク":3,"オルサラーニョ":3}[x[0]]||1),ready:true,new:true}}
 function showSetupTab(which){const deck=which==="deck";el("deckTab").hidden=!deck;el("forceTab").hidden=deck;el("deckTabBtn").classList.toggle("tab-active",deck);el("forceTabBtn").classList.toggle("tab-active",!deck)}
 function reset(){let k=el("kind").value,pk=el("playerKind").value,f=el("force").value.split("＋"),cf=el("cpuForce").value.split("＋");let cards=D[pk].flatMap(x=>Array.from({length:x[2]},()=>mk(x)));cards.sort(()=>Math.random()-.5);let cpuCards=D[k].flatMap(x=>Array.from({length:x[2]},()=>mk(x)));cpuCards.sort(()=>Math.random()-.5);S={turn:1,phase:"マナフェイズ",manaDone:false,life:6,clife:6,cm:0,moves:1,pf:[],cf:[],pb:[],cb:[],neutral:[],cneutral:[],hand:cards.splice(0,5),deck:cards,ch:cpuCards.splice(0,5),cd:cpuCards,forces:[{n:f[0],v:4,a:1},{n:f[1],v:2,a:1}],cforces:[{n:cf[0],v:4,a:1},{n:cf[1],v:2,a:1}],sel:null,over:false};log("対戦開始。CPU："+(k==="wy"?"白黄ミッドレンジ":"緑単ランプ")+"／あなた："+(pk==="wy"?"白黄ミッドレンジ":"緑単ランプ"));draw()}
-function draw(){el("pl").textContent=S.life;el("cl").textContent=S.clife;el("tn").textContent=S.turn;let ready=S.pb.filter(x=>x.ready).length+S.neutral.filter(x=>x.ready).length;let total=S.pb.length+S.neutral.length;el("mn").textContent=ready+"/"+total;el("mv").textContent="移動権 "+S.moves;el("pf").textContent=S.forces.map(x=>x.a?x.n+" "+x.v:"破壊").join(" / ");el("cf").textContent=S.cforces.map(x=>x.a?x.n+" "+x.v:"破壊").join(" / ");el("ph").textContent=S.over?"対戦終了":S.phase;el("manaPhaseBtn").disabled=S.phase!=="マナフェイズ"||S.manaDone;el("skipManaBtn").disabled=S.phase!=="マナフェイズ"||S.manaDone;const track=["準備","スタンバイ","マナ","メイン","エンド"];const phaseNow=S.phase==="マナフェイズ"?"マナ":S.phase==="メインフェイズ"?"メイン":S.phase==="エンドフェイズ"?"エンド":"スタンバイ";el("phaseTrack").innerHTML=track.map(x=>`<span class="phase-step ${x===phaseNow?"active":""}">${x}</span>`).join("");const at=el("attackTarget");if(at){const opts=[...S.cforces.map((x,i)=>x.a?`<option value="force:${i}">${x.n}（残${x.v}）</option>`:""),...(S.cforces.every(x=>!x.a)?["<option value=life>相手プレイヤー</option>"]:[])].filter(Boolean).join("");at.innerHTML="<option value=auto>自動選択</option>"+opts;}
-function fill(id,a,enemy=false){el(id).innerHTML="";a.forEach(c=>{let d=document.createElement("div");d.className="card"+(!c.ready?" tap":"")+(S.sel===c.id?" sel":"")+(enemy?" enemy":"")+(c.kind==="base"?" base-card":"")+(c.kind==="magic"?" magic-card":"");d.innerHTML="<div class=card-top><span class=cost>"+(c.cost||c.color||"無色")+"</span>"+(c.ready?"<span class=cost>ACTIVE</span>":"<span class=cost>REST</span>")+"</div><b>"+c.name+"</b><small>"+(c.kind==="base"?"ベースミニオン／マナ":(c.kind==="unit"?"ミニオン":"マジック"))+"</small>"+(c.bp?"<div class=bpdp>BP "+c.bp+"　DP "+c.dp+"</div>":"");const edgeColors={"赤":"#ef6666","黄":"#f0cf4e","緑":"#65c982","白":"#f0f0dc","青":"#62b8ed","紫":"#b58aeb","無色":"#aab7bd"};const attrMatch=(c.cost||"").match(/(赤|黄|緑|白|青|紫)/);const attr=attrMatch?attrMatch[1]:(c.color||"無色");d.style.setProperty("--attribute-edge",edgeColors[attr]||edgeColors["無色"]);d.onclick=()=>{S.sel=c.id;draw()};el(id).append(d)})}
+function draw(){el("manaPhaseBtn").disabled=S.phase!=="マナフェイズ"||S.manaDone;el("skipManaBtn").disabled=S.phase!=="マナフェイズ"||S.manaDone;const at=el("attackTarget");if(at){const opts=[...S.cforces.map((x,i)=>x.a?`<option value="force:${i}">${x.n}（残${x.v}）</option>`:""),...(S.cforces.every(x=>!x.a)?["<option value=life>相手プレイヤー</option>"]:[])].filter(Boolean).join("");at.innerHTML="<option value=auto>自動選択</option>"+opts;}
+function fill(id,a,enemy=false){el(id).innerHTML="";a.forEach(c=>{let d=document.createElement("div");d.className="card"+(!c.ready?" tap":"")+(S.sel===c.id?" sel":"")+(enemy?" enemy":"")+(c.kind==="base"?" base-card":"")+(c.kind==="magic"?" magic-card":"");d.innerHTML="<div class=card-top><span class=cost>"+(c.cost||c.color||"無色")+"</span>"+(c.ready?"<span class=cost>ACTIVE</span>":"<span class=cost>REST</span>")+"</div><b>"+c.name+"</b><small>"+(c.kind==="base"?"ベースミニオン／マナ":(c.kind==="unit"?"ミニオン":"マジック"))+"</small>"+(c.bp?"<div class=bpdp>BP "+c.bp+"　DP "+c.dp+"</div>":"");const edgeColors={"赤":"#ef6666","黄":"#f0cf4e","緑":"#65c982","白":"#f0f0dc","青":"#62b8ed","紫":"#b58aeb","無色":"#aab7bd"};const attrMatch=(c.cost||"").match(/(赤|黄|緑|白|青|紫)/);const attr=attrMatch?attrMatch[1]:(c.color||"無色");d.style.setProperty("--attribute-edge",edgeColors[attr]||edgeColors["無色"]);let holdTimer=null,longPressed=false;d.addEventListener("pointerdown",()=>{longPressed=false;holdTimer=setTimeout(()=>{longPressed=true;showCardText(c)},520)});["pointerup","pointerleave","pointercancel"].forEach(ev=>d.addEventListener(ev,()=>clearTimeout(holdTimer)));d.addEventListener("contextmenu",ev=>{ev.preventDefault();longPressed=true;showCardText(c)});d.onclick=()=>{if(longPressed){longPressed=false;return}S.sel=c.id;draw()};el(id).append(d)})}
 fill("hand",S.hand);fill("pfld",S.pf);fill("cfld",S.cf,true);fill("pbase",S.pb);fill("cbase",S.cb,true);
-el("pfs").innerHTML=S.forces.map(x=>"<span class=force>"+x.n+"："+(x.a?x.v:"破壊済")+"</span>").join("");el("cfs").innerHTML=S.cforces.map(x=>"<span class=force>"+x.n+"："+(x.a?x.v:"破壊済")+"</span>").join("");
+el("battleLife").innerHTML="<div class=life-row><b>CPU　"+S.clife+"</b><span>"+S.cforces.map(x=>"<i class=force>"+x.n+"："+(x.a?x.v:"破壊済")+"</i>").join("")+"</span></div><div class=life-divider>FORCE / PLAYER LIFE</div><div class=life-row><span>"+S.forces.map(x=>"<i class=force>"+x.n+"："+(x.a?x.v:"破壊済")+"</i>").join("")+"</span><b>あなた　"+S.life+"</b></div>";
 function renderManaRow(id,base,neutral){el(id).innerHTML="";base.forEach(x=>{let n=document.createElement("span");n.className="mana-chip "+(x.ready?"mana-ready":"mana-rest");n.textContent=(x.ready?"● ":"◌ ")+x.color+"マナ";el(id).append(n)});neutral.forEach(x=>{let n=document.createElement("span");n.className="mana-chip neutral-chip "+(x.ready?"mana-ready":"mana-rest");n.textContent=(x.ready?"● ":"◌ ")+"無色マナ";el(id).append(n)})}el("cpool").innerHTML="";let cpuChip=document.createElement("span");cpuChip.className="mana-chip mana-ready";cpuChip.textContent="● CPUマナ "+S.cm;el("cpool").append(cpuChip);renderManaRow("ppool",S.pb,S.neutral);
 }
 function sel(){return [...S.hand,...S.pf,...S.pb].find(x=>x.id===S.sel)}
