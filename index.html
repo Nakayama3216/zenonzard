@@ -50,6 +50,7 @@ button,select{border-radius:7px;border-color:#78958a;background:linear-gradient(
 <div class="panel"><h3>ベース／マナプール</h3><div id="pool"></div><div class="board"><div class="side">CPU<div id="cbase" class="cards"></div></div><div class="side">あなた<div id="pbase" class="cards"></div></div></div></div>
 <div class="panel handpanel"><h3>あなたの手札 <small class="subhead">YOUR HAND</small></h3><div id="hand" class="cards"></div><p id="hint">カードを選択してください。</p></div></section>
 <aside><div class="panel"><h3>対戦ログ</h3><div id="log" class="log"></div></div><div class="panel"><h3>CPUデッキリスト</h3><div id="list"></div></div><div class="panel note">有色コストは同色マナでのみ支払い可能。フリーコストは残りの任意色マナで支払います。カード効果・フラッシュ・ブロック・CPUの細かな判断はまだ簡略化中です。</div></aside></main>
+<nav class="action-dock" aria-label="バトル操作"><div class="action-grid"><button onclick="summon()">召喚</button><button onclick="move()">移動</button><label class="dock-target">攻撃先<select id="attackTarget"><option value="auto">自動選択</option></select></label><button class="action-primary" onclick="attack()">⚔ 攻撃</button><button id="manaPhaseBtn" onclick="chooseManaPhase()">マナフェイズ</button><button onclick="mana()">ベース配置</button><button onclick="colorlessMana()">無色マナ</button><button id="skipManaBtn" onclick="skipMana()">何もしない</button><button onclick="end()">ターン終了</button></div></nav>
 <script>
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
 const D={
