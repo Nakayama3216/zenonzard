@@ -378,5 +378,10 @@ reset();
 .payment-chip{box-sizing:border-box!important;position:relative;min-height:44px;transition:border-color .12s,box-shadow .12s}
 .payment-chip.chosen{border:3px solid #f4d98d!important;outline:none!important;box-shadow:0 0 8px #f4d98d55!important;font-weight:900!important;transform:none!important}
 .payment-chip.chosen:after{content:none!important}
+
+/* v28: selected mana has one visual cue only — gold border */
+.payment-chip.chosen,#cardModalBody .payment-chip.chosen{border:3px solid #f4d98d!important;outline:0!important;box-shadow:none!important}
+.payment-chip.chosen::before,.payment-chip.chosen::after{content:none!important;display:none!important}
+.payment-chip:focus,.payment-chip:focus-visible{outline:0!important;box-shadow:none!important}
 </style>
 </body></html>
