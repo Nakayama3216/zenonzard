@@ -252,9 +252,52 @@ fill("hand",S.hand);fill("pfld",S.pf);fill("cfld",S.cf,true);fill("pbase",S.pb);
 const forceTarget=(x,i,own)=>{const info=FORCE_INFO[x.n]||{color:"#7c8790"};return "<div class=life-target force-target "+(x.a?"":"destroyed")+" data-force-side="+(own?"own":"cpu")+" data-force-index="+i+" style=\"--force-color:"+info.color+";background:linear-gradient(145deg,"+info.color+"55,#101c25 82%)\"><small>FORCE</small><b>"+x.n+"</b><strong>"+(x.a?x.v:"破壊済")+"</strong></div>"};const playerTarget=(life,own,locked)=>"<div class=life-target "+(own?"own-player":"player-target")+(locked?" locked":"")+(own?"":" data-drop=enemy-life")+"><small>PLAYER</small><b>プレイヤー</b><strong>"+life+"</strong></div>";
 el("battleLife").innerHTML="<div class=life-targets>"+forceTarget(S.cforces[0],0,false)+playerTarget(S.clife,false,S.cforces.some(x=>x.a))+forceTarget(S.cforces[1],1,false)+"</div><div class=life-divider>OPPONENT ATTACK TARGETS</div><div class=life-targets own-lives>"+forceTarget(S.forces[0],0,true)+playerTarget(S.life,true,false)+forceTarget(S.forces[1],1,true)+"</div>";
 el("battleLife").querySelectorAll("[data-force-side]").forEach(node=>{const own=node.dataset.forceSide==="own",f=(own?S.forces:S.cforces)[Number(node.dataset.forceIndex)];let timer=null,point=null;const start=(x,y)=>{point={x,y};timer=setTimeout(()=>{if(point)showForceText(f)},800)};const move=(x,y)=>{if(point&&Math.hypot(x-point.x,y-point.y)>12){point=null;clearTimeout(timer)}};node.addEventListener("pointerdown",ev=>start(ev.clientX,ev.clientY));node.addEventListener("pointermove",ev=>move(ev.clientX,ev.clientY));["pointerup","pointercancel","pointerleave"].forEach(type=>node.addEventListener(type,()=>{point=null;clearTimeout(timer)}));node.addEventListener("touchstart",ev=>{const t=ev.touches[0];if(t)start(t.clientX,t.clientY)},{passive:true});node.addEventListener("touchmove",ev=>{const t=ev.touches[0];if(t)move(t.clientX,t.clientY)},{passive:true});node.addEventListener("touchend",()=>{point=null;clearTimeout(timer)});node.addEventListener("touchcancel",()=>{point=null;clearTimeout(timer)});});
-function renderManaRow(id,base,neutral){el(id).innerHTML="";[...base,...neutral].forEach(x=>{let n=document.createElement("span");n.className="mana-chip "+(x.ready?"mana-ready":"mana-rest")+(x.color==="無色"?" neutral-chip":"");n.textContent=x.color==="無色"?"無":({赤:"赤",黄:"黄",緑:"緑",白:"白",青:"青",紫:"紫"}[x.color]||"無");n.style.background=({赤:"#a83232",黄:"#b49a25",緑:"#287342",白:"#e8e8d8",青:"#28628e",紫:"#70408d",無色:"#53616a"}[x.color]||"#53616a");n.style.color=x.color==="白"?"#17221e":"#fff";if(x.name){let timer=null,detailTimer=null,point=null,armed=false,dragging=false;n.title=x.name;n.dataset.cardId=x.id;n.setAttribute("aria-label",x.name+"のマナ。長押しでカード情報、長押し後に移動でドラッグ");const cancel=()=>{point=null;clearTimeout(timer);clearTimeout(detailTimer)};n.addEventListener("pointerdown",ev=>{if(ev.pointerType==="touch")return;point={x:ev.clientX,y:ev.clientY};armed=false;dragging=false;timer=setTimeout(()=>{if(point){armed=true;S.drag={id:x.id};addDragGhost(n,ev.clientX,ev.clientY)}},260);detailTimer=setTimeout(()=>{if(point&&!dragging){S.drag=null;removeDragGhost();showCardText(x)}},800)});n.addEventListener("pointermove",ev=>{if(!point)return;if(armed&&S.drag){dragging=true;n.classList.add("dragging");moveDragGhost(ev.clientX,ev.clientY)}else if(Math.hypot(ev.clientX-point.x,ev.clientY-point.y)>10)cancel()});n.addEventListener("pointerup",cancel);n.addEventListener("pointercancel",()=>{cancel();S.drag=null;removeDragGhost()});n.addEventListener("touchstart",ev=>{if(ev.touches.length!==1)return;const t=ev.touches[0];point={x:t.clientX,y:t.clientY};armed=false;dragging=false;timer=setTimeout(()=>{if(point)armed=true},260);detailTimer=setTimeout(()=>{if(point&&!dragging){S.drag=null;showCardText(x)}},800)},{passive:true});n.addEventListener("touchmove",ev=>{if(!point||ev.touches.length!==1)return;const t=ev.touches[0];if(armed){ev.preventDefault();dragging=true;S.drag={id:x.id};if(!el("dragGhost"))addDragGhost(n,t.clientX,t.clientY);moveDragGhost(t.clientX,t.clientY);n.classList.add("dragging");document.querySelectorAll(".drop-hover").forEach(q=>q.classList.remove("drop-hover"));const target=document.elementFromPoint(t.clientX,t.clientY)?.closest("[data-drop]");if(target)target.classList.add("drop-hover")}else if(Math.hypot(t.clientX-point.x,t.clientY-point.y)>10)cancel()},{passive:false});n.addEventListener("touchend",ev=>{clearTimeout(timer);clearTimeout(detailTimer);if(dragging&&S.drag){const t=ev.changedTouches[0],target=document.elementFromPoint(t.clientX,t.clientY)?.closest("[data-drop]");if(target)performDrop(target.dataset.drop);else S.drag=null;removeDragGhost();document.querySelectorAll(".dragging,.drop-hover").forEach(q=>q.classList.remove("dragging","drop-hover"));ev.preventDefault()}cancel();n.classList.remove("dragging")},{passive:false});n.addEventListener("touchcancel",()=>{cancel();S.drag=null;removeDragGhost();n.classList.remove("dragging")});n.addEventListener("contextmenu",ev=>ev.preventDefault())}el(id).append(n)})}renderManaRow("cpool",S.cb,Array.from({length:S.cm},()=>({id:"",color:"無色",ready:true})));renderManaRow("ppool",S.pb,S.neutral);
+function renderManaRow(id,base,neutral){
+ el(id).innerHTML="";
+ [...base,...neutral].forEach(x=>{
+  let n=document.createElement("span");
+  n.className="mana-chip "+(x.ready?"mana-ready":"mana-rest")+(x.color==="無色"?" neutral-chip":"");
+  n.textContent=x.color==="無色"?"無":({赤:"赤",黄:"黄",緑:"緑",白:"白",青:"青",紫:"紫"}[x.color]||"無");
+  n.style.background=({赤:"#a83232",黄:"#b49a25",緑:"#287342",白:"#e8e8d8",青:"#28628e",紫:"#70408d",無色:"#53616a"}[x.color]||"#53616a");
+  n.style.color=x.color==="白"?"#17221e":"#fff";
+  if(x.name){
+   let timer=null,detailTimer=null,startPoint=null,dragging=false;
+   n.title=x.name;n.dataset.cardId=x.id;
+   n.setAttribute("aria-label",x.name+"のマナ。長押しでカード情報、0.26秒後にドラッグ");
+   const clear=()=>{clearTimeout(timer);clearTimeout(detailTimer);startPoint=null};
+   n.addEventListener("pointerdown",ev=>{
+    startPoint={x:ev.clientX,y:ev.clientY};dragging=false;
+    clearTimeout(timer);clearTimeout(detailTimer);
+    timer=setTimeout(()=>{
+     if(!startPoint)return;
+     S.drag={id:x.id};dragging=true;n.classList.add("dragging");
+     addDragGhost(n,startPoint.x,startPoint.y);
+    },260);
+    detailTimer=setTimeout(()=>{
+     if(startPoint&&!dragging){S.drag=null;removeDragGhost();showCardText(x);clear();}
+    },800);
+   });
+   n.addEventListener("pointermove",ev=>{
+    if(!startPoint)return;
+    if(dragging&&S.drag){
+     moveDragGhost(ev.clientX,ev.clientY);
+     document.querySelectorAll(".drop-hover").forEach(q=>q.classList.remove("drop-hover"));
+     const target=document.elementFromPoint(ev.clientX,ev.clientY)?.closest("[data-drop]");
+     if(target)target.classList.add("drop-hover");
+    }else if(Math.hypot(ev.clientX-startPoint.x,ev.clientY-startPoint.y)>12){
+     clear();
+    }
+   });
+   n.addEventListener("pointerup",()=>{setTimeout(()=>{clear();n.classList.remove("dragging")},0)});
+   n.addEventListener("pointercancel",()=>{clear();S.drag=null;removeDragGhost();n.classList.remove("dragging")});
+   n.addEventListener("contextmenu",ev=>ev.preventDefault());
+  }
+  el(id).append(n);
+ });
 }
-
+renderManaRow("cpool",S.cb,Array.from({length:S.cm},()=>({id:"",color:"無色",ready:true})));
+renderManaRow("ppool",S.pb,S.neutral);
+}
 function cardZone(id){if(S.hand.some(x=>x.id===id))return "hand";if(S.pf.some(x=>x.id===id))return "field";if(S.pb.some(x=>x.id===id))return "base";return null}
 function performDrop(target){if(!S.drag)return;const id=S.drag.id;S.drag=null;const from=cardZone(id);if(!from||!target)return;S.sel=id;
  if(target==="field"){if(from==="hand"){const c=sel();if(c&&c.kind!=="base")summon();else hint("ベースミニオンはマナフェイズにベースへ置いてください")}else if(from==="base")move();else hint("フィールド内の移動先です")}
@@ -306,3 +349,12 @@ if(S.life===0)finish("CPUの勝利");S.pb.forEach(x=>x.ready=true);S.neutral.for
 reset();
 </script></html>
 <style>.mana-chip{touch-action:none!important;cursor:grab}.mana-chip.dragging{opacity:.35!important}.payment-chip{transition:border-color .12s,outline .12s}.payment-chip:not(.chosen){border:1px solid #ffffff99}</style>
+
+<style>
+/* Payment selection: unmistakable selected frame */
+.payment-chip{box-sizing:border-box!important;position:relative;min-height:44px}
+.payment-chip.chosen{border:4px solid #fff!important;outline:3px solid #f4d98d!important;outline-offset:1px!important;box-shadow:inset 0 0 0 2px #17211e,0 0 0 3px #0009!important;font-weight:900!important;transform:translateY(-1px)}
+.payment-chip.chosen:after{content:"✓";display:inline-flex;align-items:center;justify-content:center;margin-left:7px;width:18px;height:18px;border-radius:50%;background:#fff;color:#17211e;font-weight:900}
+.mana-chip{touch-action:none!important;cursor:grab}
+.mana-chip.dragging{opacity:.35!important}
+</style>
