@@ -252,6 +252,20 @@ fill("hand",S.hand);fill("pfld",S.pf);fill("cfld",S.cf,true);fill("pbase",S.pb);
 const forceTarget=(x,i,own)=>{const info=FORCE_INFO[x.n]||{color:"#7c8790"};return "<div class=life-target force-target "+(x.a?"":"destroyed")+" data-force-side="+(own?"own":"cpu")+" data-force-index="+i+" style=\"--force-color:"+info.color+";background:linear-gradient(145deg,"+info.color+"55,#101c25 82%)\"><small>FORCE</small><b>"+x.n+"</b><strong>"+(x.a?x.v:"破壊済")+"</strong></div>"};const playerTarget=(life,own,locked)=>"<div class=life-target "+(own?"own-player":"player-target")+(locked?" locked":"")+(own?"":" data-drop=enemy-life")+"><small>PLAYER</small><b>プレイヤー</b><strong>"+life+"</strong></div>";
 el("battleLife").innerHTML="<div class=life-targets>"+forceTarget(S.cforces[0],0,false)+playerTarget(S.clife,false,S.cforces.some(x=>x.a))+forceTarget(S.cforces[1],1,false)+"</div><div class=life-divider>OPPONENT ATTACK TARGETS</div><div class=life-targets own-lives>"+forceTarget(S.forces[0],0,true)+playerTarget(S.life,true,false)+forceTarget(S.forces[1],1,true)+"</div>";
 el("battleLife").querySelectorAll("[data-force-side]").forEach(node=>{const own=node.dataset.forceSide==="own",f=(own?S.forces:S.cforces)[Number(node.dataset.forceIndex)];let timer=null,point=null;const start=(x,y)=>{point={x,y};timer=setTimeout(()=>{if(point)showForceText(f)},800)};const move=(x,y)=>{if(point&&Math.hypot(x-point.x,y-point.y)>12){point=null;clearTimeout(timer)}};node.addEventListener("pointerdown",ev=>start(ev.clientX,ev.clientY));node.addEventListener("pointermove",ev=>move(ev.clientX,ev.clientY));["pointerup","pointercancel","pointerleave"].forEach(type=>node.addEventListener(type,()=>{point=null;clearTimeout(timer)}));node.addEventListener("touchstart",ev=>{const t=ev.touches[0];if(t)start(t.clientX,t.clientY)},{passive:true});node.addEventListener("touchmove",ev=>{const t=ev.touches[0];if(t)move(t.clientX,t.clientY)},{passive:true});node.addEventListener("touchend",()=>{point=null;clearTimeout(timer)});node.addEventListener("touchcancel",()=>{point=null;clearTimeout(timer)});});
+function addManaCardGhost(card,x,y){
+ removeDragGhost();
+ const g=document.createElement("div");
+ g.id="dragGhost";g.className="card"+(card.kind==="base"?" base-card":"")+(card.kind==="magic"?" magic-card":"");
+ const edgeColors={"赤":"#ef6666","黄":"#f0cf4e","緑":"#65c982","白":"#f0f0dc","青":"#62b8ed","紫":"#b58aeb","無色":"#aab7bd"};
+ const attr=((card.cost||"").match(/(赤|黄|緑|白|青|紫)/)||[])[1]||card.color||"無色";
+ g.style.setProperty("--attribute-edge",edgeColors[attr]||edgeColors["無色"]);
+ g.style.cssText+=";position:fixed!important;left:0!important;top:0!important;width:104px!important;height:100px!important;z-index:20000!important;pointer-events:none!important;opacity:.92!important;transform:translate("+(x-52)+"px,"+(y-50)+"px) scale(1.04)!important;box-shadow:0 12px 28px #000b!important";
+ const top=document.createElement("div");top.className="card-top";
+ const cost=document.createElement("span");cost.className="cost";cost.textContent=card.cost||card.color||"無色";top.append(cost);
+ const name=document.createElement("b");name.textContent=card.name;
+ const stats=document.createElement("div");stats.className="bpdp";stats.textContent=card.bp?"BP "+card.bp+"　DP "+card.dp:"";
+ g.append(top,name,stats);document.body.append(g);
+}
 function renderManaRow(id,base,neutral){
  el(id).innerHTML="";
  [...base,...neutral].forEach(x=>{
@@ -261,32 +275,30 @@ function renderManaRow(id,base,neutral){
   n.style.background=({赤:"#a83232",黄:"#b49a25",緑:"#287342",白:"#e8e8d8",青:"#28628e",紫:"#70408d",無色:"#53616a"}[x.color]||"#53616a");
   n.style.color=x.color==="白"?"#17221e":"#fff";
   if(x.name){
-   let timer=null,detailTimer=null,startPoint=null,dragging=false;
+   let armTimer=null,detailTimer=null,startPoint=null,dragging=false,armed=false;
    n.title=x.name;n.dataset.cardId=x.id;
-   n.setAttribute("aria-label",x.name+"のマナ。長押しでカード情報、0.26秒後にドラッグ");
-   const clear=()=>{clearTimeout(timer);clearTimeout(detailTimer);startPoint=null};
+   n.setAttribute("aria-label",x.name+"のマナ。0.8秒長押しでカード情報。押したまま動かすとカード表示でドラッグ");
+   const clear=()=>{clearTimeout(armTimer);clearTimeout(detailTimer);startPoint=null;armed=false};
    n.addEventListener("pointerdown",ev=>{
-    startPoint={x:ev.clientX,y:ev.clientY};dragging=false;
-    clearTimeout(timer);clearTimeout(detailTimer);
-    timer=setTimeout(()=>{
-     if(!startPoint)return;
-     S.drag={id:x.id};dragging=true;n.classList.add("dragging");
-     addDragGhost(n,startPoint.x,startPoint.y);
-    },260);
-    detailTimer=setTimeout(()=>{
-     if(startPoint&&!dragging){S.drag=null;removeDragGhost();showCardText(x);clear();}
-    },800);
+    if(ev.button!==undefined&&ev.button!==0)return;
+    startPoint={x:ev.clientX,y:ev.clientY};dragging=false;armed=false;
+    clearTimeout(armTimer);clearTimeout(detailTimer);
+    armTimer=setTimeout(()=>{if(startPoint)armed=true},220);
+    detailTimer=setTimeout(()=>{if(startPoint&&!dragging){S.drag=null;removeDragGhost();showCardText(x);clear()}},800);
    });
    n.addEventListener("pointermove",ev=>{
     if(!startPoint)return;
+    const moved=Math.hypot(ev.clientX-startPoint.x,ev.clientY-startPoint.y);
+    if(armed&&!dragging&&moved>9){
+     dragging=true;clearTimeout(detailTimer);S.drag={id:x.id};n.classList.add("dragging");
+     addManaCardGhost(x,ev.clientX,ev.clientY);
+    }
     if(dragging&&S.drag){
      moveDragGhost(ev.clientX,ev.clientY);
      document.querySelectorAll(".drop-hover").forEach(q=>q.classList.remove("drop-hover"));
      const target=document.elementFromPoint(ev.clientX,ev.clientY)?.closest("[data-drop]");
      if(target)target.classList.add("drop-hover");
-    }else if(Math.hypot(ev.clientX-startPoint.x,ev.clientY-startPoint.y)>12){
-     clear();
-    }
+    }else if(!armed&&moved>12){clear()}
    });
    n.addEventListener("pointerup",()=>{setTimeout(()=>{clear();n.classList.remove("dragging")},0)});
    n.addEventListener("pointercancel",()=>{clear();S.drag=null;removeDragGhost();n.classList.remove("dragging")});
@@ -331,7 +343,7 @@ function paymentValid(c,chosen){const {colors,free,total}=parseCost(c);if(chosen
 function paymentPlan(c){const pool=availableMana(),{colors,free}=parseCost(c),chosen=[];let rest=[...pool],chimeraActive=S.forces.some(x=>x.a&&x.n==="キマイラ");for(const [color,n0] of Object.entries(colors)){let n=n0;if(chimeraActive){const take=rest.filter(x=>x.color==="無色").slice(0,n);chosen.push(...take);rest=rest.filter(x=>!take.includes(x));n-=take.length;}const take=rest.filter(x=>x.color===color).slice(0,n);if(take.length<n)return null;chosen.push(...take);rest=rest.filter(x=>!take.includes(x));}if(rest.length<free)return null;chosen.push(...rest.slice(0,free));return chosen;}
 function pay(c,plan){if(!plan||!paymentValid(c,plan))return false;plan.forEach(m=>m.ready=false);return true}
 function finishSummon(c,plan){if(!pay(c,plan))return hint("選択したマナではコストを支払えません");if(S.pf.length>=5)S.pf.shift();S.hand.splice(S.hand.indexOf(c),1);c.ready=false;c.new=true;S.pf.push(c);el("cardModal").hidden=true;log(c.name+"を召喚。使用マナ："+plan.map(m=>m.color==="無色"?"無":m.color).join("・"));draw()}
-function openPaymentPicker(c){const pool=availableMana(),{colors,free,total}=parseCost(c);if(pool.length<total||!paymentPlan(c)){return hint("必要な色マナまたはフリーマナが不足しています。");}let chosen=[];const colorNames={赤:"赤",黄:"黄",緑:"緑",白:"白",青:"青",紫:"紫",無色:"無"};function render(){const valid=paymentValid(c,chosen);const manaBg={赤:"#a83232",黄:"#b49a25",緑:"#287342",白:"#e8e8d8",青:"#28628e",紫:"#70408d",無色:"#53616a"};const manaFg={白:"#17221e"};el("cardModalBody").innerHTML="<h2>使用するマナを選択</h2><p>"+c.name+"　必要 "+total+" 枚（有色："+Object.entries(colors).map(([k,v])=>k+v).join(" ")+"／フリー："+free+"）</p><div class=payment-pool>"+pool.map((m,i)=>"<button type=button class=payment-chip "+(chosen.includes(m)?"chosen":"")+" data-pay-index="+i+" style='background:"+(manaBg[m.color]||manaBg.無色)+";color:"+(manaFg[m.color]||"#fff")+"'>"+(colorNames[m.color]||"無")+(m.name?"・"+m.name:"・無色マナ")+"</button>").join("")+"</div><p>"+chosen.length+" / "+total+" 枚選択中"+(valid?"　支払い可能":"　色と枚数を確認してください")+"</p><button type=button id=paymentConfirm class=payment-confirm "+(valid?"":"disabled")+">このマナで召喚</button>";el("cardModalBody").querySelectorAll("[data-pay-index]").forEach(btn=>btn.addEventListener("click",()=>{const m=pool[Number(btn.dataset.payIndex)];chosen=chosen.includes(m)?chosen.filter(x=>x!==m):chosen.length<total?[...chosen,m]:chosen;render()}));const confirm=el("paymentConfirm");if(confirm)confirm.addEventListener("click",()=>{if(paymentValid(c,chosen))finishSummon(c,chosen)});}render();el("cardModal").hidden=false;}
+function openPaymentPicker(c){const pool=availableMana(),{colors,free,total}=parseCost(c);if(pool.length<total||!paymentPlan(c)){return hint("必要な色マナまたはフリーマナが不足しています。");}let chosen=[];const colorNames={赤:"赤",黄:"黄",緑:"緑",白:"白",青:"青",紫:"紫",無色:"無"};function render(){const valid=paymentValid(c,chosen);const manaBg={赤:"#a83232",黄:"#b49a25",緑:"#287342",白:"#e8e8d8",青:"#28628e",紫:"#70408d",無色:"#53616a"};const manaFg={白:"#17221e"};el("cardModalBody").innerHTML="<h2>使用するマナを選択</h2><p>"+c.name+"　必要 "+total+" 枚（有色："+Object.entries(colors).map(([k,v])=>k+v).join(" ")+"／フリー："+free+"）</p><div class=payment-pool>"+pool.map((m,i)=>{const selected=chosen.includes(m);return "<button type=button class='payment-chip"+(selected?" chosen":"")+"' aria-pressed='"+selected+"' data-pay-index='"+i+"' style='background:"+(manaBg[m.color]||manaBg.無色)+";color:"+(manaFg[m.color]||"#fff")+";border:"+(selected?"5px solid #fff":"2px solid #ffffffaa")+";outline:"+(selected?"3px solid #f4d98d":"none")+";outline-offset:2px;box-shadow:"+(selected?"0 0 0 3px #000b, inset 0 0 0 2px #17211e":"0 2px 5px #0006")+";font-weight:"+(selected?"900":"500")+"'>"+(selected?"✓ ":"")+(colorNames[m.color]||"無")+(m.name?"・"+m.name:"・無色マナ")+"</button>"}).join("")+"</div><p>"+chosen.length+" / "+total+" 枚選択中"+(valid?"　支払い可能":"　色と枚数を確認してください")+"</p><button type=button id=paymentConfirm class=payment-confirm "+(valid?"":"disabled")+">このマナで召喚</button>";el("cardModalBody").querySelectorAll("[data-pay-index]").forEach(btn=>btn.addEventListener("click",()=>{const m=pool[Number(btn.dataset.payIndex)];chosen=chosen.includes(m)?chosen.filter(x=>x!==m):chosen.length<total?[...chosen,m]:chosen;render()}));const confirm=el("paymentConfirm");if(confirm)confirm.addEventListener("click",()=>{if(paymentValid(c,chosen))finishSummon(c,chosen)});}render();el("cardModal").hidden=false;}
 function summon(){if(S.phase!=="メインフェイズ")return hint("先にマナフェイズを終えてください");let c=sel();if(!S.hand.includes(c))return hint("手札のカードを選択してください");if(c.kind==="base")return hint("ベースミニオンはマナフェイズに配置します");openPaymentPicker(c)}
 function move(){if(S.phase!=="メインフェイズ")return hint("先にマナフェイズを終えてください");let c=sel();if(!c||S.moves<1)return hint("カードか移動権がありません");if(S.pb.includes(c)){S.pb.splice(S.pb.indexOf(c),1);S.pf.push(c)}else if(S.pf.includes(c)){S.pf.splice(S.pf.indexOf(c),1);if(S.pb.length+S.neutral.length>=10)return hint("ベースは最大10枚です");S.pb.push(c)}else return hint("ベース／フィールドのカードを選んでください");S.moves--;log(c.name+"を移動。状態を維持");draw()}
 function mana(){if(S.phase!=="マナフェイズ"||S.manaDone)return hint("マナフェイズ中に1回だけ配置できます");let c=sel();if(!c||!S.hand.includes(c)||c.kind!=="base")return hint("手札のベースミニオンを選択してください");if(S.pb.length+S.neutral.length>=10){let old=S.pb.shift();if(old)log("ベース上限：既存カードを破棄（破壊時効果なし）");else S.neutral.shift()}S.hand.splice(S.hand.indexOf(c),1);c.ready=true;c.new=false;S.pb.push(c);S.manaDone=true;S.phase="メインフェイズ";log(c.name+"をベースに配置。"+c.color+"マナを獲得");draw()}
