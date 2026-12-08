@@ -1,0 +1,82 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZENONZARD Battle Lab</title>
+<meta name="theme-color" content="#0b1420"><meta name="description" content="ZENONZARD バトルシミュレーター"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--ink:#e8f1fa;--muted:#9aafc5;--gold:#d8b45c;--edge:#536a83;--panel:#17283a;--blue:#193b58}
+*{box-sizing:border-box}body{margin:0;padding-bottom:env(safe-area-inset-bottom);background:radial-gradient(ellipse at top,#27425a,#0b1420 65%);color:var(--ink);font:14px/1.45 system-ui,-apple-system,sans-serif}
+header{max-width:540px;margin:auto;padding:13px 15px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #60778c}
+h1{font-size:16px;letter-spacing:.12em;margin:0;color:#f4d98d}h3{font-size:13px;margin:0 0 7px;color:#d9e5f0}
+main{width:min(100%,540px);margin:auto;padding:10px 10px 30px}.grid{display:flex;flex-direction:column;gap:9px}
+.panel{background:linear-gradient(145deg,rgba(29,48,67,.97),rgba(15,28,42,.97));border:1px solid #425b72;border-radius:11px;padding:10px;box-shadow:0 5px 18px #0004}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.stat{background:#102238;border:1px solid #425b72;border-radius:8px;padding:6px 3px;text-align:center;font-size:10px;color:var(--muted)}.stat b{display:block;font-size:19px;color:#fff}.stat small{font-size:9px}
+.controls{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;align-items:center}.controls label{font-size:10px;color:var(--muted)}
+button,select{background:linear-gradient(#45627e,#2a435b);color:white;border:1px solid #8097ad;border-radius:6px;padding:7px 9px;font-size:11px}button{cursor:pointer}button:disabled{opacity:.3}
+.board{display:flex;flex-direction:column;gap:7px}.side{background:linear-gradient(90deg,#12283b,#1b3349);border:1px solid #3e5b72;border-radius:8px;padding:8px}.cards{display:flex;gap:5px;flex-wrap:wrap;min-height:47px;align-items:center}
+.card{background:linear-gradient(145deg,#36536e,#20384e);border:1px solid #7992a9;border-radius:6px;padding:6px;width:calc(33.333% - 4px);min-height:64px;cursor:pointer;font-size:10px;box-shadow:inset 0 1px #ffffff22;position:relative}
+.card b{font-size:10px;display:block;line-height:1.25}.card small{color:#c4d4e2;font-size:9px}.card.sel{outline:2px solid var(--gold);box-shadow:0 0 9px #e2bd5a66}.card.tap{filter:grayscale(.65);opacity:.55}.card.enemy{background:linear-gradient(145deg,#5b3c43,#382832);border-color:#a4777d}
+.boardtitle{display:flex;justify-content:space-between;align-items:center;color:#b8cadd;font-size:11px;margin-bottom:5px}.force{display:inline-block;background:#302c24;border:1px solid #9c8248;color:#f2d68d;border-radius:5px;padding:4px 7px;margin:2px;font-size:10px}
+.log{max-height:125px;overflow:auto;background:#0a1420;border:1px solid #30465a;border-radius:7px;padding:7px;font-size:10px}.log div{padding:3px 0;border-bottom:1px solid #26394b}
+.row{display:flex;justify-content:space-between;border-bottom:1px solid #354a5d;padding:3px;font-size:10px}.note{font-size:10px;color:#d9c58d;background:#302d25;padding:8px;border-radius:7px}
+.handpanel{border-color:#8b7549;background:linear-gradient(145deg,#2a2b2a,#182637)}.mana-chip{display:inline-block;background:#253d50;border:1px solid #7792a9;border-radius:5px;padding:3px 6px;margin:2px;font-size:10px}
+@media(min-width:700px){main{padding-top:14px}}
+</style>
+<header><h1>ZENONZARD <small style="color:#a9c0d3">BATTLE SIMULATOR</small></h1><button onclick="reset()">対戦リセット</button></header>
+<main class="grid"><section>
+<div class="panel"><div class="stats"><div class="stat">あなたのライフ<b id="pl">6</b><small id="pf"></small></div><div class="stat">CPUライフ<b id="cl">6</b><small id="cf"></small></div><div class="stat">ターン<b id="tn">1</b><small id="ph">あなたのターン</small></div><div class="stat">マナ<b id="mn">0</b><small id="mv">移動権 1</small></div></div>
+<div class="controls"><label>CPUデッキ <select id="kind" onchange="reset()"><option value="wy">白黄ミッドレンジ</option><option value="gr">緑単ランプ</option></select>
+あなたのフォース <select id="force"><option>フェニックス＋キマイラ</option><option>オルトロス＋ウロボロス</option><option>ミノタウロス＋サイクロプス</option></select>
+<button id="manaPhaseBtn" onclick="chooseManaPhase()">マナフェイズ</button><button id="skipManaBtn" onclick="skipMana()">何もしない</button><button onclick="end()">ターン終了</button></div></div>
+<div class="panel"><h3>フィールド</h3><div class="board"><div class="side">CPU <div id="cfld" class="cards"></div>CPUフォース<div id="cfs" class="cards"></div></div><div class="side">あなた <div id="pfld" class="cards"></div>あなたのフォース<div id="pfs" class="cards"></div></div></div></div>
+<div class="panel"><h3>ベース／マナプール</h3><div id="pool"></div><div class="board"><div class="side">CPU<div id="cbase" class="cards"></div></div><div class="side">あなた<div id="pbase" class="cards"></div></div></div></div>
+<div class="panel handpanel"><h3>手札・アクション</h3><div id="hand" class="cards"></div><button onclick="summon()">召喚</button><button onclick="move()">移動</button><button onclick="attack()">攻撃</button><button onclick="mana()">ベース配置</button><button onclick="colorlessMana()">無色マナ</button><p id="hint">カードを選択してください。</p></div></section>
+<aside><div class="panel"><h3>対戦ログ</h3><div id="log" class="log"></div></div><div class="panel"><h3>CPUデッキリスト</h3><div id="list"></div></div><div class="panel note">有色コストは同色マナでのみ支払い可能。フリーコストは残りの任意色マナで支払います。カード効果・フラッシュ・ブロック・CPUの細かな判断はまだ簡略化中です。</div></aside></main>
+<script>
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
+const D={
+wy:[["カナタナの守護者","R",2],["ジャックナイフスワロウ","黄1",3],["スノーラット","白1",3],["ミーアプリースト","黄1無1",2],["リングラプター","白1無1",3],["フェニックスの雛","黄1無2",2],["カラス天狗シグレ","黄1無3",3],["「導きの天女」アンジェラ","黄1無3",3],["R-B7 クラビオン","白1無2",2],["ビームスマッシャー","白2無1",3],["チータイラ","黄1無3",2],["D-13 ホーリークエイド","白2無2",3],["「勇気奮わす者」ウォレス","無6",2],["ツーヘッドグリフォン","黄2無5",2],["「双龍頭領」アオバ","黄3無5",3],["「祈祷者」ゼクスシュバンツ","白3無6",2]],
+gr:[["デメテーの村娘","ベース",7],["モルフェオ「ラビィ」","B",3],["荒野の旅人","無1",3],["「盲目の風読み」メリエルナ","緑1無1",3],["パワーアップル","緑2無1",3],["バインディングローズ","緑3無2",3],["導きの紋章","緑2無2",3],["モルフェオ「トイプー」","緑2無3",3],["ダルティチェロンテ","緑2無3",3],["「鉄壁の作り手」リヤーボ","緑2無4",3],["オルサラーニョ","緑2無5",3],["「千年杉」ヤクーツォーク","緑3無6",3]]
+};
+let S;
+const el=id=>document.getElementById(id), log=t=>el("log").innerHTML="<div>"+t+"</div>"+el("log").innerHTML;
+function mk(x){let m=x[1].match(/(赤|黄|緑|白|青|紫)(\d+)/);return {id:Math.random().toString(36).slice(2),name:x[0],cost:x[1],kind:x[1]==="ベース"?"base":"unit",color:m?m[1]:(x[0]==="デメテーの村娘"?"緑":"無色"),bp:({"「双龍頭領」アオバ":700,"「千年杉」ヤクーツォーク":800,"オルサラーニョ":700}[x[0]]||300),dp:({"「双龍頭領」アオバ":3,"「千年杉」ヤクーツォーク":3,"オルサラーニョ":3}[x[0]]||1),ready:true,new:true}}
+function reset(){let k=el("kind").value,f=el("force").value.split("＋");let cards=D[k].flatMap(x=>Array.from({length:x[2]},()=>mk(x)));cards.sort(()=>Math.random()-.5);S={turn:1,phase:"マナフェイズ",manaDone:false,life:6,clife:6,cm:0,moves:1,pf:[],cf:[],pb:[],cb:[],neutral:[],cneutral:[],hand:cards.splice(0,5),deck:cards,ch:cards.slice(0,5),cd:cards.slice(5),forces:[{n:f[0],v:4,a:1},{n:f[1],v:2,a:1}],cforces:[{n:k==="wy"?"フェニックス":"オルトロス",v:4,a:1},{n:k==="wy"?"キマイラ":"ウロボロス",v:2,a:1}],sel:null,over:false};log("対戦開始。CPU："+(k==="wy"?"白黄ミッドレンジ":"緑単ランプ"));draw()}
+function draw(){el("pl").textContent=S.life;el("cl").textContent=S.clife;el("tn").textContent=S.turn;let ready=S.pb.filter(x=>x.ready).length+S.neutral.filter(x=>x.ready).length;let total=S.pb.length+S.neutral.length;el("mn").textContent=ready+"/"+total;el("mv").textContent="移動権 "+S.moves;el("pf").textContent=S.forces.map(x=>x.a?x.n+" "+x.v:"破壊").join(" / ");el("cf").textContent=S.cforces.map(x=>x.a?x.n+" "+x.v:"破壊").join(" / ");el("ph").textContent=S.over?"対戦終了":S.phase;el("manaPhaseBtn").disabled=S.phase!=="マナフェイズ"||S.manaDone;el("skipManaBtn").disabled=S.phase!=="マナフェイズ"||S.manaDone;
+function fill(id,a,enemy=false){el(id).innerHTML="";a.forEach(c=>{let d=document.createElement("div");d.className="card"+(!c.ready?" tap":"")+(S.sel===c.id?" sel":"")+(enemy?" enemy":"");d.innerHTML="<b>"+c.name+"</b><small>"+(c.cost||c.color||"無色マナ")+"<br>"+(c.bp?"BP "+c.bp+" / DP "+c.dp:(c.kind==="base"?"ベースミニオン":""))+"</small>";d.onclick=()=>{S.sel=c.id;draw()};el(id).append(d)})}
+fill("hand",S.hand);fill("pfld",S.pf);fill("cfld",S.cf,true);fill("pbase",S.pb);fill("cbase",S.cb,true);
+el("pfs").innerHTML=S.forces.map(x=>"<span class=force>"+x.n+"："+(x.a?x.v:"破壊済")+"</span>").join("");el("cfs").innerHTML=S.cforces.map(x=>"<span class=force>"+x.n+"："+(x.a?x.v:"破壊済")+"</span>").join("");
+el("pool").innerHTML="";S.pb.forEach(x=>{let n=document.createElement("span");n.className="mana-chip";n.textContent=(x.ready?"● ":"◌ ")+x.color+"マナ";el("pool").append(n)});S.neutral.forEach(x=>{let n=document.createElement("span");n.className="mana-chip";n.textContent=(x.ready?"● ":"◌ ")+"無色マナ";el("pool").append(n)});
+el("list").innerHTML=D[el("kind").value].map(x=>`<div class=row><span>${x[0]}</span><span>${x[1]} × ${x[2]}</span></div>`).join("")}
+function sel(){return [...S.hand,...S.pf,...S.pb].find(x=>x.id===S.sel)}
+function parseCost(c){let colors={};for(let m of c.cost.matchAll(/(赤|黄|緑|白|青|紫)(\d+)/g))colors[m[1]]=(colors[m[1]]||0)+Number(m[2]);let free=Number((c.cost.match(/無(\d+)/)||[])[1]||0);return {colors,free,total:Object.values(colors).reduce((a,b)=>a+b,0)+free}}
+function availableMana(){return [...S.pb.filter(x=>x.ready),...S.neutral.filter(x=>x.ready)]}
+function paymentPlan(c){
+ let {colors,free}=parseCost(c), pool=availableMana(), chosen=[];
+ // 有色コストは原則として同色マナでのみ支払う。
+ // キマイラが有効な自分ターンだけ、無色マナを任意色として扱える。
+ const chimeraActive=S.forces.some(x=>x.a&&x.n==="キマイラ");
+ for(let [color,n] of Object.entries(colors)){
+  let matches=pool.filter(x=>x.color===color);
+  let need=n;
+  if(chimeraActive){let neutral=pool.filter(x=>x.color==="無色");let take=Math.min(need,neutral.length);chosen.push(...neutral.slice(0,take));pool=pool.filter(x=>!chosen.includes(x));need-=take;}
+  if(need){matches=pool.filter(x=>x.color===color);if(matches.length<need)return null;chosen.push(...matches.slice(0,need));pool=pool.filter(x=>!chosen.includes(x));}
+ }
+ if(pool.length<free)return null;
+ chosen.push(...pool.slice(0,free));
+ return chosen;
+}
+function pay(c){let plan=paymentPlan(c);if(!plan)return false;plan.forEach(m=>m.ready=false);return true}
+function summon(){if(S.phase!=="メインフェイズ")return hint("先にマナフェイズを終えてください");let c=sel();if(!S.hand.includes(c))return hint("手札のカードを選択してください");if(c.kind==="base")return hint("ベースミニオンはマナフェイズに配置します");let plan=paymentPlan(c);if(!plan){let pc=parseCost(c);return hint("コスト不足：必要 "+Object.entries(pc.colors).map(([k,v])=>k+v).join(" ")+" / フリー"+pc.free+"。有色マナは同じ色が必要です。")}pay(c);if(S.pf.length>=5)S.pf.shift();S.hand.splice(S.hand.indexOf(c),1);c.ready=false;c.new=true;S.pf.push(c);log(c.name+"を召喚。コスト支払い完了");draw()}
+function move(){if(S.phase!=="メインフェイズ")return hint("先にマナフェイズを終えてください");let c=sel();if(!c||S.moves<1)return hint("カードか移動権がありません");if(S.pb.includes(c)){S.pb.splice(S.pb.indexOf(c),1);S.pf.push(c)}else if(S.pf.includes(c)){S.pf.splice(S.pf.indexOf(c),1);if(S.pb.length+S.neutral.length>=10)return hint("ベースは最大10枚です");S.pb.push(c)}else return hint("ベース／フィールドのカードを選んでください");S.moves--;log(c.name+"を移動。状態を維持");draw()}
+function mana(){if(S.phase!=="マナフェイズ"||S.manaDone)return hint("マナフェイズ中に1回だけ配置できます");let c=sel();if(!c||!S.hand.includes(c)||c.kind!=="base")return hint("手札のベースミニオンを選択してください");if(S.pb.length+S.neutral.length>=10){let old=S.pb.shift();if(old)log("ベース上限：既存カードを破棄（破壊時効果なし）");else S.neutral.shift()}S.hand.splice(S.hand.indexOf(c),1);c.ready=true;c.new=false;S.pb.push(c);S.manaDone=true;S.phase="メインフェイズ";log(c.name+"をベースに配置。"+c.color+"マナを獲得");draw()}
+function colorlessMana(){if(S.phase!=="マナフェイズ"||S.manaDone)return hint("マナフェイズ中に1回だけ配置できます");if(S.pb.length+S.neutral.length>=10){let old=S.pb.shift();if(old)log("ベース上限：既存カードを破棄");else S.neutral.shift()}S.neutral.push({id:Math.random().toString(36).slice(2),color:"無色",ready:true});S.manaDone=true;S.phase="メインフェイズ";log("無色マナを1つ配置");draw()}
+function chooseManaPhase(){if(S.phase!=="マナフェイズ"||S.manaDone)return;hint("手札のベースミニオンを選んで「ベース配置」、または「無色マナ」を選んでください。")}
+function skipMana(){if(S.phase!=="マナフェイズ"||S.manaDone)return;S.manaDone=true;S.phase="メインフェイズ";log("マナフェイズ：何もしない。メインフェイズへ");draw()}
+function attack(){if(S.phase!=="メインフェイズ")return hint("先にマナフェイズを終えてください");let c=sel();if(!c||!S.pf.includes(c)||!c.ready)return hint("攻撃可能なミニオンを選択");let f=S.cforces.find(x=>x.a);if(c.new&&f)return hint("召喚ターン中は相手プレイヤーを攻撃できません");if(f){f.v=Math.max(0,f.v-c.dp);if(!f.v){f.a=0;log(f.n+"を破壊！")}else log(f.n+"に"+c.dp+"ダメージ")}else{S.clife=Math.max(0,S.clife-c.dp);log("CPUプレイヤーに"+c.dp+"ダメージ")}c.ready=false;if(S.clife===0)finish("あなたの勝利");draw()}
+function hint(t){el("hint").textContent=t}
+function finish(t){S.over=true;log(t)}
+function end(){if(S.over)return;if(S.phase!=="メインフェイズ")return hint("マナフェイズを選択してからターンを進めてください");S.turn++;S.cm=Math.min(10,S.cm+1);if(S.cd.length)S.ch.push(S.cd.pop());S.cf.forEach(c=>{c.ready=true;c.new=false});
+let k=el("kind").value;if(k==="gr"){if(S.cb.length<7){S.cb.push({name:"デメテーの村娘",ready:false});S.cm++}let c=S.ch.filter(x=>parseCost(x).total<=S.cm).sort((a,b)=>b.dp-a.dp)[0];if(c){S.ch.splice(S.ch.indexOf(c),1);S.cm-=Math.min(S.cm,3);S.cf.push(c);log("CPUは"+c.name+"を展開。マナ加速から大型へ")}}
+else{let c=S.ch.find(x=>["R-B7 クラビオン","D-13 ホーリークエイド","リングラプター"].includes(x.name))||S.ch.find(x=>x.name.includes("アオバ")||x.name.includes("ウォレス"))||S.ch[0];if(c){S.ch.splice(S.ch.indexOf(c),1);S.cf.push(c);log("CPUは"+c.name+"を召喚。盤面状況に応じて守備／フィニッシュ")}}
+S.cf.filter(c=>c.ready&&!c.new).forEach(c=>{let f=S.forces.find(x=>x.a);if(f){f.v=Math.max(0,f.v-c.dp);if(!f.v){f.a=0;log("あなたの"+f.n+"が破壊された")}}else{S.life=Math.max(0,S.life-c.dp);log("CPUがプレイヤーに"+c.dp+"ダメージ")}c.ready=false});
+if(S.life===0)finish("CPUの勝利");S.pb.forEach(x=>x.ready=true);S.neutral.forEach(x=>x.ready=true);S.moves=1;S.phase="マナフェイズ";S.manaDone=false;S.pf.forEach(c=>{c.ready=true;c.new=false});if(S.deck.length&&S.hand.length<8)S.hand.push(S.deck.pop());log("あなたのターン。リフレッシュ・ドロー");draw()}
+reset();
+</script></html>
